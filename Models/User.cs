@@ -28,7 +28,7 @@ public class User
 
     [Required]
     [MaxLength(20)]
-    public string Role { get; set; } = "staff"; // admin | teacher | staff
+    public string Role { get; set; } = "accountant"; // admin | director | registrar | teacher | accountant | student
 
     [MaxLength(50)]
     public string? Phone { get; set; }

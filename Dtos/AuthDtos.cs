@@ -32,8 +32,8 @@ public class RegisterRequestDto
     public string Password { get; set; } = string.Empty;
 
     [Required]
-    [RegularExpression("^(admin|teacher|staff)$", ErrorMessage = "Role must be admin, teacher, or staff.")]
-    public string Role { get; set; } = "staff";
+    [RegularExpression("^(admin|director|registrar|teacher|accountant|student)$", ErrorMessage = "Role must be admin, director, registrar, teacher, accountant, or student.")]
+    public string Role { get; set; } = "accountant";
 
     public string? Phone { get; set; }
 }

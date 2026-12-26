@@ -63,7 +63,7 @@ public class StudentsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "admin")]
+    [Authorize(Roles = "admin,director,registrar")]
     public async Task<ActionResult<StudentResponseDto>> Create([FromBody] CreateStudentDto dto)
     {
         var studentId = dto.StudentId.Trim();
@@ -129,7 +129,7 @@ public class StudentsController : ControllerBase
     }
 
     [HttpPatch("{id}")]
-    [Authorize(Roles = "admin")]
+    [Authorize(Roles = "admin,director,registrar")]
     public async Task<ActionResult<StudentResponseDto>> Update(string id, [FromBody] UpdateStudentDto dto)
     {
         if (!int.TryParse(id, out var dbId))
@@ -217,7 +217,7 @@ public class StudentsController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    [Authorize(Roles = "admin")]
+    [Authorize(Roles = "admin,director")]
     public async Task<IActionResult> Delete(string id)
     {
         if (!int.TryParse(id, out var dbId))
@@ -231,6 +231,31 @@ public class StudentsController : ControllerBase
         await _db.SaveChangesAsync();
 
         return Ok(new { deleted = true });
+    }
+
+    [HttpPatch("{id}/payment")]
+    [Authorize(Roles = "admin,director,accountant")]
+    public async Task<ActionResult<StudentResponseDto>> UpdatePayment(string id, [FromBody] UpdateStudentPaymentDto dto)
+    {
+        if (!int.TryParse(id, out var dbId))
+            return NotFound(new { message = "Student not found" });
+
+        var student = await _db.Students
+            .Include(s => s.Guardians)
+            .Include(s => s.Documents)
+            .FirstOrDefaultAsync(s => s.Id == dbId);
+
+        if (student is null)
+            return NotFound(new { message = "Student not found" });
+
+        if (dto.FeeCategory is not null) student.FeeCategory = dto.FeeCategory;
+        if (dto.RegistrationFee is not null) student.RegistrationFee = dto.RegistrationFee;
+        if (dto.TuitionFee is not null) student.TuitionFee = dto.TuitionFee;
+        if (dto.PaymentStatus is not null) student.PaymentStatus = dto.PaymentStatus;
+        student.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+        return Ok(StudentResponseDto.FromEntity(student));
     }
 
     private static Guardian MapGuardian(GuardianDto g) => new()

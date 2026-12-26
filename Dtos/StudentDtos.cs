@@ -160,6 +160,14 @@ public class UpdateStudentDto
     public string? PaymentStatus { get; set; }
 }
 
+public class UpdateStudentPaymentDto
+{
+    public string? FeeCategory { get; set; }
+    public string? RegistrationFee { get; set; }
+    public string? TuitionFee { get; set; }
+    public string? PaymentStatus { get; set; }
+}
+
 public class StudentResponseDto
 {
     [JsonPropertyName("_id")]

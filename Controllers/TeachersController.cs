@@ -60,7 +60,7 @@ public class TeachersController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "admin")]
+    [Authorize(Roles = "admin,director")]
     public async Task<ActionResult<TeacherResponseDto>> Create([FromBody] CreateTeacherDto dto)
     {
         var staffId = dto.StaffId.Trim();
@@ -109,7 +109,7 @@ public class TeachersController : ControllerBase
     }
 
     [HttpPatch("{id}")]
-    [Authorize(Roles = "admin")]
+    [Authorize(Roles = "admin,director")]
     public async Task<ActionResult<TeacherResponseDto>> Update(string id, [FromBody] UpdateTeacherDto dto)
     {
         if (!int.TryParse(id, out var dbId))
@@ -165,7 +165,7 @@ public class TeachersController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    [Authorize(Roles = "admin")]
+    [Authorize(Roles = "admin,director")]
     public async Task<IActionResult> Delete(string id)
     {
         if (!int.TryParse(id, out var dbId))

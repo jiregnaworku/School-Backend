@@ -51,7 +51,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-    [Authorize(Roles = "admin")]
+    [Authorize(Roles = "admin,director")]
     public async Task<ActionResult<UserSummaryDto>> Register([FromBody] RegisterRequestDto dto)
     {
         var staffId = dto.StaffId.Trim();

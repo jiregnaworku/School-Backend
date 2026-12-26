@@ -9,6 +9,29 @@ public static class DbSeeder
     {
         await db.Database.EnsureCreatedAsync();
 
+        // Migrate any legacy 'staff' role accounts to 'accountant'
+        var legacyStaffUsers = await db.Users
+            .Where(u => u.Role == "staff")
+            .ToListAsync();
+
+        foreach (var legacyUser in legacyStaffUsers)
+        {
+            legacyUser.Role = "accountant";
+            if (legacyUser.FirstName == "Staff")
+                legacyUser.FirstName = "Accountant";
+            if (legacyUser.Email == "staff@yamschool.local")
+            {
+                var emailTaken = await db.Users.AnyAsync(u => u.Email == "accountant@yamschool.local");
+                if (!emailTaken)
+                    legacyUser.Email = "accountant@yamschool.local";
+            }
+            legacyUser.UpdatedAt = DateTime.UtcNow;
+            logger.LogInformation("Migrated legacy staff user {StaffId} to role 'accountant'", legacyUser.StaffId);
+        }
+
+        if (legacyStaffUsers.Count > 0)
+            await db.SaveChangesAsync();
+
         var seedUsers = new[]
         {
             new
@@ -19,7 +42,27 @@ public static class DbSeeder
                 Email = "admin@yamschool.local",
                 Password = "adminpass",
                 Role = "admin",
-                Phone = "+1234567890"
+                Phone = "+251912345670"
+            },
+            new
+            {
+                StaffId = "D100",
+                FirstName = "Director",
+                LastName = "User",
+                Email = "director@yamschool.local",
+                Password = "directorpass",
+                Role = "director",
+                Phone = "+251912345671"
+            },
+            new
+            {
+                StaffId = "R100",
+                FirstName = "Registrar",
+                LastName = "User",
+                Email = "registrar@yamschool.local",
+                Password = "registrarpass",
+                Role = "registrar",
+                Phone = "+251912345672"
             },
             new
             {
@@ -29,17 +72,27 @@ public static class DbSeeder
                 Email = "teacher@yamschool.local",
                 Password = "teachpass",
                 Role = "teacher",
-                Phone = "+1234567891"
+                Phone = "+251912345673"
             },
             new
             {
                 StaffId = "S200",
-                FirstName = "Staff",
+                FirstName = "Accountant",
                 LastName = "User",
-                Email = "staff@yamschool.local",
+                Email = "accountant@yamschool.local",
                 Password = "staffpass",
-                Role = "staff",
-                Phone = "+1234567892"
+                Role = "accountant",
+                Phone = "+251912345674"
+            },
+            new
+            {
+                StaffId = "ST100",
+                FirstName = "Student",
+                LastName = "User",
+                Email = "student@yamschool.local",
+                Password = "studentpass",
+                Role = "student",
+                Phone = "+251912345675"
             }
         };
 
