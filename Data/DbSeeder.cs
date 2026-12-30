@@ -8,6 +8,7 @@ public static class DbSeeder
     public static async Task SeedAsync(AppDbContext db, ILogger logger)
     {
         await db.Database.EnsureCreatedAsync();
+        await EnsureStudentIdCardMetadataTableAsync(db);
 
         // Migrate any legacy 'staff' role accounts to 'accountant'
         var legacyStaffUsers = await db.Users
@@ -119,5 +120,64 @@ public static class DbSeeder
         }
 
         await db.SaveChangesAsync();
+    }
+
+    private static async Task EnsureStudentIdCardMetadataTableAsync(AppDbContext db)
+    {
+        var provider = db.Database.ProviderName ?? string.Empty;
+        var sql = provider.Contains("MySql", StringComparison.OrdinalIgnoreCase)
+            ? """
+              CREATE TABLE IF NOT EXISTS `StudentIdCardMetadata` (
+                  `StudentDbId` int NOT NULL,
+                  `VerificationToken` varchar(64) NOT NULL,
+                  `GenerationCount` int NOT NULL DEFAULT 0,
+                  `ReprintCount` int NOT NULL DEFAULT 0,
+                  `FirstGeneratedAtUtc` datetime NULL,
+                  `LastGeneratedAtUtc` datetime NULL,
+                  `LastPrintedAtUtc` datetime NULL,
+                  CONSTRAINT `PK_StudentIdCardMetadata` PRIMARY KEY (`StudentDbId`),
+                  CONSTRAINT `IX_StudentIdCardMetadata_VerificationToken` UNIQUE (`VerificationToken`),
+                  CONSTRAINT `FK_StudentIdCardMetadata_Students_StudentDbId`
+                      FOREIGN KEY (`StudentDbId`) REFERENCES `Students` (`Id`) ON DELETE CASCADE
+              ) ENGINE=InnoDB;
+              """
+            : provider.Contains("Sqlite", StringComparison.OrdinalIgnoreCase)
+                ? """
+                  CREATE TABLE IF NOT EXISTS "StudentIdCardMetadata" (
+                      "StudentDbId" INTEGER NOT NULL PRIMARY KEY,
+                      "VerificationToken" TEXT NOT NULL,
+                      "GenerationCount" INTEGER NOT NULL DEFAULT 0,
+                      "ReprintCount" INTEGER NOT NULL DEFAULT 0,
+                      "FirstGeneratedAtUtc" TEXT NULL,
+                      "LastGeneratedAtUtc" TEXT NULL,
+                      "LastPrintedAtUtc" TEXT NULL,
+                      CONSTRAINT "FK_StudentIdCardMetadata_Students_StudentDbId"
+                          FOREIGN KEY ("StudentDbId") REFERENCES "Students" ("Id") ON DELETE CASCADE,
+                      CONSTRAINT "IX_StudentIdCardMetadata_VerificationToken" UNIQUE ("VerificationToken")
+                  );
+                  """
+                : provider.Contains("SqlServer", StringComparison.OrdinalIgnoreCase)
+                    ? """
+                      IF OBJECT_ID(N'[StudentIdCardMetadata]', N'U') IS NULL
+                      BEGIN
+                          CREATE TABLE [StudentIdCardMetadata] (
+                              [StudentDbId] int NOT NULL,
+                              [VerificationToken] nvarchar(64) NOT NULL,
+                              [GenerationCount] int NOT NULL CONSTRAINT [DF_StudentIdCardMetadata_GenerationCount] DEFAULT 0,
+                              [ReprintCount] int NOT NULL CONSTRAINT [DF_StudentIdCardMetadata_ReprintCount] DEFAULT 0,
+                              [FirstGeneratedAtUtc] datetime2 NULL,
+                              [LastGeneratedAtUtc] datetime2 NULL,
+                              [LastPrintedAtUtc] datetime2 NULL,
+                              CONSTRAINT [PK_StudentIdCardMetadata] PRIMARY KEY ([StudentDbId]),
+                              CONSTRAINT [FK_StudentIdCardMetadata_Students_StudentDbId]
+                                  FOREIGN KEY ([StudentDbId]) REFERENCES [Students] ([Id]) ON DELETE CASCADE
+                          );
+                          CREATE UNIQUE INDEX [IX_StudentIdCardMetadata_VerificationToken]
+                              ON [StudentIdCardMetadata] ([VerificationToken]);
+                      END;
+                      """
+                    : throw new NotSupportedException($"Unsupported database provider '{provider}'.");
+
+        await db.Database.ExecuteSqlRawAsync(sql);
     }
 }

@@ -28,7 +28,10 @@ public class StudentsController : ControllerBase
             .OrderByDescending(s => s.CreatedAt)
             .ToListAsync();
 
-        return Ok(students.Select(StudentResponseDto.FromEntity).ToList());
+        var includeFinancialInformation = !User.IsInRole("registrar");
+        return Ok(students
+            .Select(student => StudentResponseDto.FromEntity(student, includeFinancialInformation))
+            .ToList());
     }
 
     [HttpGet("{id}")]
@@ -45,7 +48,7 @@ public class StudentsController : ControllerBase
         if (student is null)
             return NotFound(new { message = "Student not found" });
 
-        return Ok(StudentResponseDto.FromEntity(student));
+        return Ok(StudentResponseDto.FromEntity(student, !User.IsInRole("registrar")));
     }
 
     [HttpGet("student-id/{studentId}")]
@@ -59,13 +62,22 @@ public class StudentsController : ControllerBase
         if (student is null)
             return NotFound(new { message = "Student not found" });
 
-        return Ok(StudentResponseDto.FromEntity(student));
+        return Ok(StudentResponseDto.FromEntity(student, !User.IsInRole("registrar")));
     }
 
     [HttpPost]
     [Authorize(Roles = "admin,director,registrar")]
     public async Task<ActionResult<StudentResponseDto>> Create([FromBody] CreateStudentDto dto)
     {
+        if (User.IsInRole("registrar") &&
+            (!string.IsNullOrWhiteSpace(dto.FeeCategory) ||
+             !string.IsNullOrWhiteSpace(dto.RegistrationFee) ||
+             !string.IsNullOrWhiteSpace(dto.TuitionFee) ||
+             !string.IsNullOrWhiteSpace(dto.PaymentStatus)))
+        {
+            return Forbid();
+        }
+
         var studentId = dto.StudentId.Trim();
         if (await _db.Students.AnyAsync(s => s.StudentId == studentId))
             return Conflict(new { message = $"Student with ID '{studentId}' already exists." });
@@ -111,10 +123,10 @@ public class StudentsController : ControllerBase
             PreviousYear = dto.PreviousYear,
             AverageScore = dto.AverageScore,
             ReportCardFileName = dto.ReportCardFileName,
-            FeeCategory = dto.FeeCategory,
-            RegistrationFee = dto.RegistrationFee,
-            TuitionFee = dto.TuitionFee,
-            PaymentStatus = dto.PaymentStatus,
+            FeeCategory = User.IsInRole("registrar") ? null : dto.FeeCategory,
+            RegistrationFee = User.IsInRole("registrar") ? null : dto.RegistrationFee,
+            TuitionFee = User.IsInRole("registrar") ? null : dto.TuitionFee,
+            PaymentStatus = User.IsInRole("registrar") ? null : dto.PaymentStatus,
             Guardians = dto.Guardians.Select(MapGuardian).ToList(),
             Documents = dto.Documents.Select(MapDocument).ToList(),
             CreatedAt = DateTime.UtcNow,
@@ -124,7 +136,7 @@ public class StudentsController : ControllerBase
         _db.Students.Add(student);
         await _db.SaveChangesAsync();
 
-        var result = StudentResponseDto.FromEntity(student);
+        var result = StudentResponseDto.FromEntity(student, !User.IsInRole("registrar"));
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
@@ -142,6 +154,15 @@ public class StudentsController : ControllerBase
 
         if (student is null)
             return NotFound(new { message = "Student not found" });
+
+        if (User.IsInRole("registrar") &&
+            ((dto.FeeCategory is not null && dto.FeeCategory != student.FeeCategory) ||
+             (dto.RegistrationFee is not null && dto.RegistrationFee != student.RegistrationFee) ||
+             (dto.TuitionFee is not null && dto.TuitionFee != student.TuitionFee) ||
+             (dto.PaymentStatus is not null && dto.PaymentStatus != student.PaymentStatus)))
+        {
+            return Forbid();
+        }
 
         if (dto.StudentId is not null && dto.StudentId.Trim() != student.StudentId)
         {
@@ -213,7 +234,7 @@ public class StudentsController : ControllerBase
         student.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
 
-        return Ok(StudentResponseDto.FromEntity(student));
+        return Ok(StudentResponseDto.FromEntity(student, !User.IsInRole("registrar")));
     }
 
     [HttpDelete("{id}")]

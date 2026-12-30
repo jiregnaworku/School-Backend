@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<Student> Students => Set<Student>();
     public DbSet<Guardian> Guardians => Set<Guardian>();
     public DbSet<StudentDocument> StudentDocuments => Set<StudentDocument>();
+    public DbSet<StudentIdCardMetadata> StudentIdCardMetadata => Set<StudentIdCardMetadata>();
     public DbSet<Teacher> Teachers => Set<Teacher>();
     public DbSet<TeacherDocument> TeacherDocuments => Set<TeacherDocument>();
 
@@ -55,6 +56,18 @@ public class AppDbContext : DbContext
         {
             entity.ToTable("StudentDocuments");
             entity.HasKey(d => d.DbId);
+        });
+
+        modelBuilder.Entity<StudentIdCardMetadata>(entity =>
+        {
+            entity.ToTable("StudentIdCardMetadata");
+            entity.HasKey(metadata => metadata.StudentDbId);
+            entity.HasIndex(metadata => metadata.VerificationToken).IsUnique();
+            entity.Property(metadata => metadata.VerificationToken).HasMaxLength(64).IsRequired();
+            entity.HasOne(metadata => metadata.Student)
+                .WithOne()
+                .HasForeignKey<StudentIdCardMetadata>(metadata => metadata.StudentDbId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Teacher>(entity =>

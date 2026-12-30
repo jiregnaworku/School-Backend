@@ -228,7 +228,7 @@ public class StudentResponseDto
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
-    public static StudentResponseDto FromEntity(Student s) => new()
+    public static StudentResponseDto FromEntity(Student s, bool includeFinancialInformation = true) => new()
     {
         Id = s.Id.ToString(),
         StudentId = s.StudentId,
@@ -288,10 +288,10 @@ public class StudentResponseDto
             Name = d.Name,
             FileName = d.FileName
         }).ToList(),
-        FeeCategory = s.FeeCategory,
-        RegistrationFee = s.RegistrationFee,
-        TuitionFee = s.TuitionFee,
-        PaymentStatus = s.PaymentStatus,
+        FeeCategory = includeFinancialInformation ? s.FeeCategory : null,
+        RegistrationFee = includeFinancialInformation ? s.RegistrationFee : null,
+        TuitionFee = includeFinancialInformation ? s.TuitionFee : null,
+        PaymentStatus = includeFinancialInformation ? s.PaymentStatus : null,
         CreatedAt = s.CreatedAt,
         UpdatedAt = s.UpdatedAt
     };
