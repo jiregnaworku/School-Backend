@@ -2,9 +2,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SchoolBackend.Models;
 
-public class StudentIdCardMetadata
+public class StudentIdCardMetadata : ISoftDeletable
 {
     public int StudentDbId { get; set; }
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAtUtc { get; set; }
 
     [Required]
     [MaxLength(64)]

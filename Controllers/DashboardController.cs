@@ -39,17 +39,21 @@ public class DashboardController : ControllerBase
 
     [HttpGet("stats")]
     [Authorize(Roles = "admin,director,accountant")]
-    public async Task<IActionResult> GetStats()
+    public async Task<IActionResult> GetStats(CancellationToken cancellationToken)
     {
         var students = await _db.Students
             .Select(s => new { s.PaymentStatus, s.EnrollmentStatus, s.TuitionFee })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
-        var teachersCount = await _db.Teachers.CountAsync();
+        var teachersCount = await _db.Teachers.CountAsync(cancellationToken);
+        var totalCollected = await _db.StudentPayments
+            .SumAsync(payment => (decimal?)payment.Amount, cancellationToken) ?? 0m;
 
         var paidCount = students.Count(s => string.Equals(s.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase));
         var partialCount = students.Count(s => string.Equals(s.PaymentStatus, "Partial", StringComparison.OrdinalIgnoreCase));
-        var unpaidCount = students.Count(s => string.Equals(s.PaymentStatus, "Unpaid", StringComparison.OrdinalIgnoreCase));
+        var unpaidCount = students.Count(s =>
+            string.IsNullOrWhiteSpace(s.PaymentStatus) ||
+            string.Equals(s.PaymentStatus, "Unpaid", StringComparison.OrdinalIgnoreCase));
         var pendingEnrollmentCount = students.Count(s =>
             string.IsNullOrWhiteSpace(s.EnrollmentStatus) ||
             string.Equals(s.EnrollmentStatus, "Pending", StringComparison.OrdinalIgnoreCase));
@@ -70,7 +74,8 @@ public class DashboardController : ControllerBase
             partialCount,
             unpaidCount,
             pendingEnrollmentCount,
-            totalTuition
+            totalTuition,
+            totalCollected
         });
     }
 

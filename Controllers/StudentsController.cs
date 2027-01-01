@@ -69,6 +69,9 @@ public class StudentsController : ControllerBase
     [Authorize(Roles = "admin,director,registrar")]
     public async Task<ActionResult<StudentResponseDto>> Create([FromBody] CreateStudentDto dto)
     {
+        if (!string.IsNullOrWhiteSpace(dto.PaymentStatus))
+            return BadRequest(new { message = "New students start with an Unpaid status; accountants update it after payment." });
+
         if (User.IsInRole("registrar") &&
             (!string.IsNullOrWhiteSpace(dto.FeeCategory) ||
              !string.IsNullOrWhiteSpace(dto.RegistrationFee) ||
@@ -79,7 +82,7 @@ public class StudentsController : ControllerBase
         }
 
         var studentId = dto.StudentId.Trim();
-        if (await _db.Students.AnyAsync(s => s.StudentId == studentId))
+        if (await _db.Students.IgnoreQueryFilters().AnyAsync(s => s.StudentId == studentId))
             return Conflict(new { message = $"Student with ID '{studentId}' already exists." });
 
         var student = new Student
@@ -126,7 +129,7 @@ public class StudentsController : ControllerBase
             FeeCategory = User.IsInRole("registrar") ? null : dto.FeeCategory,
             RegistrationFee = User.IsInRole("registrar") ? null : dto.RegistrationFee,
             TuitionFee = User.IsInRole("registrar") ? null : dto.TuitionFee,
-            PaymentStatus = User.IsInRole("registrar") ? null : dto.PaymentStatus,
+            PaymentStatus = "Unpaid",
             Guardians = dto.Guardians.Select(MapGuardian).ToList(),
             Documents = dto.Documents.Select(MapDocument).ToList(),
             CreatedAt = DateTime.UtcNow,
@@ -155,6 +158,9 @@ public class StudentsController : ControllerBase
         if (student is null)
             return NotFound(new { message = "Student not found" });
 
+        if (dto.PaymentStatus is not null)
+            return BadRequest(new { message = "Payment status must be changed through the accountant payment workflow." });
+
         if (User.IsInRole("registrar") &&
             ((dto.FeeCategory is not null && dto.FeeCategory != student.FeeCategory) ||
              (dto.RegistrationFee is not null && dto.RegistrationFee != student.RegistrationFee) ||
@@ -167,7 +173,7 @@ public class StudentsController : ControllerBase
         if (dto.StudentId is not null && dto.StudentId.Trim() != student.StudentId)
         {
             var newStudentId = dto.StudentId.Trim();
-            if (await _db.Students.AnyAsync(s => s.StudentId == newStudentId && s.Id != dbId))
+            if (await _db.Students.IgnoreQueryFilters().AnyAsync(s => s.StudentId == newStudentId && s.Id != dbId))
                 return Conflict(new { message = $"Student with ID '{newStudentId}' already exists." });
             student.StudentId = newStudentId;
         }
@@ -217,18 +223,26 @@ public class StudentsController : ControllerBase
         if (dto.FeeCategory is not null) student.FeeCategory = dto.FeeCategory;
         if (dto.RegistrationFee is not null) student.RegistrationFee = dto.RegistrationFee;
         if (dto.TuitionFee is not null) student.TuitionFee = dto.TuitionFee;
-        if (dto.PaymentStatus is not null) student.PaymentStatus = dto.PaymentStatus;
-
         if (dto.Guardians is not null)
         {
-            _db.Guardians.RemoveRange(student.Guardians);
-            student.Guardians = dto.Guardians.Select(MapGuardian).ToList();
+            foreach (var guardian in student.Guardians)
+            {
+                guardian.IsDeleted = true;
+                guardian.DeletedAtUtc = DateTime.UtcNow;
+            }
+
+            student.Guardians.AddRange(dto.Guardians.Select(MapGuardian));
         }
 
         if (dto.Documents is not null)
         {
-            _db.StudentDocuments.RemoveRange(student.Documents);
-            student.Documents = dto.Documents.Select(MapDocument).ToList();
+            foreach (var document in student.Documents)
+            {
+                document.IsDeleted = true;
+                document.DeletedAtUtc = DateTime.UtcNow;
+            }
+
+            student.Documents.AddRange(dto.Documents.Select(MapDocument));
         }
 
         student.UpdatedAt = DateTime.UtcNow;
@@ -252,31 +266,6 @@ public class StudentsController : ControllerBase
         await _db.SaveChangesAsync();
 
         return Ok(new { deleted = true });
-    }
-
-    [HttpPatch("{id}/payment")]
-    [Authorize(Roles = "admin,director,accountant")]
-    public async Task<ActionResult<StudentResponseDto>> UpdatePayment(string id, [FromBody] UpdateStudentPaymentDto dto)
-    {
-        if (!int.TryParse(id, out var dbId))
-            return NotFound(new { message = "Student not found" });
-
-        var student = await _db.Students
-            .Include(s => s.Guardians)
-            .Include(s => s.Documents)
-            .FirstOrDefaultAsync(s => s.Id == dbId);
-
-        if (student is null)
-            return NotFound(new { message = "Student not found" });
-
-        if (dto.FeeCategory is not null) student.FeeCategory = dto.FeeCategory;
-        if (dto.RegistrationFee is not null) student.RegistrationFee = dto.RegistrationFee;
-        if (dto.TuitionFee is not null) student.TuitionFee = dto.TuitionFee;
-        if (dto.PaymentStatus is not null) student.PaymentStatus = dto.PaymentStatus;
-        student.UpdatedAt = DateTime.UtcNow;
-
-        await _db.SaveChangesAsync();
-        return Ok(StudentResponseDto.FromEntity(student));
     }
 
     private static Guardian MapGuardian(GuardianDto g) => new()

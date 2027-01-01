@@ -12,31 +12,71 @@ public class LoginRequestDto
     public string Password { get; set; } = string.Empty;
 }
 
-public class RegisterRequestDto
+/// <summary>Payload for creating an administrator-managed account.</summary>
+public sealed record CreateUserRequest
 {
-    [Required]
-    public string StaffId { get; set; } = string.Empty;
+    [Required, MaxLength(50)]
+    public required string StaffId { get; init; }
 
-    [Required]
-    public string FirstName { get; set; } = string.Empty;
+    [Required, MaxLength(100)]
+    public required string FirstName { get; init; }
 
-    [Required]
-    public string LastName { get; set; } = string.Empty;
+    [Required, MaxLength(100)]
+    public required string LastName { get; init; }
 
-    [Required]
-    [EmailAddress]
-    public string Email { get; set; } = string.Empty;
+    [Required, EmailAddress, MaxLength(150)]
+    public required string Email { get; init; }
 
     [Required]
     [MinLength(6)]
-    public string Password { get; set; } = string.Empty;
+    [MaxLength(100)]
+    public required string Password { get; init; }
 
     [Required]
-    [RegularExpression("^(admin|director|registrar|teacher|accountant|student)$", ErrorMessage = "Role must be admin, director, registrar, teacher, accountant, or student.")]
-    public string Role { get; set; } = "accountant";
+    [RegularExpression("^(admin|director|registrar|teacher|accountant)$", ErrorMessage = "Role must be admin, director, registrar, teacher, or accountant.")]
+    public required string Role { get; init; }
 
-    public string? Phone { get; set; }
+    public string? Phone { get; init; }
 }
+
+/// <summary>Payload for updating an administrator-managed account.</summary>
+public sealed record UpdateUserRequest
+{
+    [Required, MaxLength(50)]
+    public required string StaffId { get; init; }
+
+    [Required, MaxLength(100)]
+    public required string FirstName { get; init; }
+
+    [Required, MaxLength(100)]
+    public required string LastName { get; init; }
+
+    [Required, EmailAddress, MaxLength(150)]
+    public required string Email { get; init; }
+
+    [Required]
+    [RegularExpression("^(admin|director|registrar|teacher|accountant)$", ErrorMessage = "Role must be admin, director, registrar, teacher, or accountant.")]
+    public required string Role { get; init; }
+
+    [MaxLength(50)]
+    public string? Phone { get; init; }
+
+    [MinLength(6), MaxLength(100)]
+    public string? NewPassword { get; init; }
+
+    public required bool IsActive { get; init; }
+}
+
+/// <summary>Represents an account visible to an administrator.</summary>
+public sealed record AdminUserResponse(
+    int Id,
+    string StaffId,
+    string FirstName,
+    string LastName,
+    string Email,
+    string Role,
+    string? Phone,
+    bool IsActive);
 
 public class UserSummaryDto
 {

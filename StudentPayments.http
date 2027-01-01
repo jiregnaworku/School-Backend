@@ -1,0 +1,29 @@
+@baseUrl = http://localhost:5050
+@accountantToken = replace-with-accountant-jwt
+@studentDbId = 1
+@paymentId = 1
+
+### List all recorded receipts
+GET {{baseUrl}}/payments
+Authorization: Bearer {{accountantToken}}
+
+### List a student's payment history
+GET {{baseUrl}}/students/{{studentDbId}}/payments
+Authorization: Bearer {{accountantToken}}
+
+### Get a receipt by ID
+GET {{baseUrl}}/students/{{studentDbId}}/payments/{{paymentId}}
+Authorization: Bearer {{accountantToken}}
+
+### Record a student payment
+POST {{baseUrl}}/students/{{studentDbId}}/payments
+Authorization: Bearer {{accountantToken}}
+Content-Type: application/json
+
+{
+  "amount": 4500.00,
+  "monthsCovered": 6,
+  "paymentMethod": "Cash",
+  "reference": "cash-desk-001"
+}
+

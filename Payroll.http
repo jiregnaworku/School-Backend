@@ -1,0 +1,139 @@
+@baseUrl = http://localhost:5050
+@accountantToken = replace-with-accountant-jwt
+@directorToken = replace-with-director-jwt
+@staffToken = replace-with-staff-jwt
+@staffId = T100
+@runId = 1
+@entryId = 1
+@period = 2027-01
+# Configure PAYROLL_ENCRYPTION_KEY outside source control and the database with a base64-encoded 32-byte key.
+# Keep the same key available for authorized bank-transfer exports and retain it securely for backups.
+
+### List staff and their saved salary profiles
+GET {{baseUrl}}/payroll/employees
+Authorization: Bearer {{accountantToken}}
+
+### Save salary, allowances, deductions, pension eligibility, and bank reference
+PUT {{baseUrl}}/payroll/employees/{{staffId}}/salary
+Authorization: Bearer {{accountantToken}}
+Content-Type: application/json
+
+{
+  "monthlySalary": 25000.00,
+  "taxableAllowance": 1000.00,
+  "nonTaxableAllowance": 500.00,
+  "recurringDeductionsRecorded": true,
+  "recurringDeductions": [
+    { "name": "Staff loan", "amount": 250.00 }
+  ],
+  "isPensionEligible": true,
+  "isActive": true,
+  "bankName": "Example Bank",
+  "bankAccountNumber": "000123456789",
+  "clearBankAccountNumber": false
+}
+
+### Configure an effective-dated progressive tax schedule
+PUT {{baseUrl}}/payroll/settings/tax-brackets
+Authorization: Bearer {{accountantToken}}
+Content-Type: application/json
+
+{
+  "effectiveAtUtc": "2027-01-01T00:00:00Z",
+  "brackets": [
+    { "lowerBound": 0.00, "upperBound": 10000.00, "ratePercent": 0.00 },
+    { "lowerBound": 10000.00, "upperBound": null, "ratePercent": 15.00 }
+  ]
+}
+
+### Configure effective-dated pension contribution rates
+PUT {{baseUrl}}/payroll/settings/pension-rates
+Authorization: Bearer {{accountantToken}}
+Content-Type: application/json
+
+{
+  "effectiveAtUtc": "2027-01-01T00:00:00Z",
+  "employeeRatePercent": 7.00,
+  "employerRatePercent": 11.00
+}
+
+### View configured payroll settings
+GET {{baseUrl}}/payroll/settings
+Authorization: Bearer {{accountantToken}}
+
+### Get a payroll run for a month (404 if not yet created)
+GET {{baseUrl}}/payroll/runs?period={{period}}
+Authorization: Bearer {{accountantToken}}
+
+### Create the monthly draft (only one run per month)
+POST {{baseUrl}}/payroll/runs
+Authorization: Bearer {{accountantToken}}
+Content-Type: application/json
+
+{
+  "period": "{{period}}"
+}
+
+### Save overtime, bonus, absence, advance, and other deductions
+PUT {{baseUrl}}/payroll/runs/{{runId}}/entries/{{entryId}}
+Authorization: Bearer {{accountantToken}}
+Content-Type: application/json
+
+{
+  "overtimeAmount": 1200.00,
+  "bonusAmount": 500.00,
+  "absenceDeduction": 100.00,
+  "salaryAdvance": 0.00,
+  "otherDeductions": 0.00
+}
+
+### Director lists monthly runs awaiting review
+GET {{baseUrl}}/payroll/director/runs
+Authorization: Bearer {{directorToken}}
+
+### Director reviews the full run and its employee calculations
+GET {{baseUrl}}/payroll/director/runs/{{runId}}
+Authorization: Bearer {{directorToken}}
+
+### Director returns a draft with a comment
+POST {{baseUrl}}/payroll/director/runs/{{runId}}/return
+Authorization: Bearer {{directorToken}}
+Content-Type: application/json
+
+{
+  "comment": "Please verify the absence deduction for this run."
+}
+
+### Director approves and locks a draft
+POST {{baseUrl}}/payroll/director/runs/{{runId}}/approve
+Authorization: Bearer {{directorToken}}
+
+### Record external payment details (does not initiate a bank transfer)
+POST {{baseUrl}}/payroll/runs/{{runId}}/mark-paid
+Authorization: Bearer {{accountantToken}}
+Content-Type: application/json
+
+{
+  "paidAtUtc": "2027-01-31T12:00:00Z",
+  "bankReference": "PAYROLL-2027-01-001"
+}
+
+### Staff member views only their own approved and paid payslips
+GET {{baseUrl}}/payroll/my-payslips
+Authorization: Bearer {{staffToken}}
+
+### Monthly payroll summary report
+GET {{baseUrl}}/payroll/reports/{{runId}}/monthly
+Authorization: Bearer {{accountantToken}}
+
+### Employee-level tax report
+GET {{baseUrl}}/payroll/reports/{{runId}}/tax
+Authorization: Bearer {{accountantToken}}
+
+### Employee-level pension report
+GET {{baseUrl}}/payroll/reports/{{runId}}/pension
+Authorization: Bearer {{accountantToken}}
+
+### Export the approved/paid bank transfer list to Excel
+GET {{baseUrl}}/payroll/reports/{{runId}}/bank-transfers.xlsx
+Authorization: Bearer {{accountantToken}}

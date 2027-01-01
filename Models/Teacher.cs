@@ -2,13 +2,17 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SchoolBackend.Models;
 
-public class Teacher
+public class Teacher : ISoftDeletable
 {
     public int Id { get; set; }
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAtUtc { get; set; }
 
     [Required]
     [MaxLength(60)]
     public string StaffId { get; set; } = string.Empty;
+
+    public bool IsActive { get; set; } = true;
 
     [Required]
     [MaxLength(100)]
@@ -67,9 +71,11 @@ public class Teacher
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
 
-public class TeacherDocument
+public class TeacherDocument : ISoftDeletable
 {
     public int DbId { get; set; }
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAtUtc { get; set; }
 
     [Required]
     [MaxLength(100)]

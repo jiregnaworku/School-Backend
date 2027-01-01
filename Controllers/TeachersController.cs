@@ -64,7 +64,7 @@ public class TeachersController : ControllerBase
     public async Task<ActionResult<TeacherResponseDto>> Create([FromBody] CreateTeacherDto dto)
     {
         var staffId = dto.StaffId.Trim();
-        if (await _db.Teachers.AnyAsync(t => t.StaffId == staffId))
+        if (await _db.Teachers.IgnoreQueryFilters().AnyAsync(t => t.StaffId == staffId))
             return Conflict(new { message = $"Teacher with Staff ID '{staffId}' already exists." });
 
         var computedFullName = !string.IsNullOrWhiteSpace(dto.FullName)
@@ -125,7 +125,7 @@ public class TeachersController : ControllerBase
         if (dto.StaffId is not null && dto.StaffId.Trim() != teacher.StaffId)
         {
             var newStaffId = dto.StaffId.Trim();
-            if (await _db.Teachers.AnyAsync(t => t.StaffId == newStaffId && t.Id != dbId))
+            if (await _db.Teachers.IgnoreQueryFilters().AnyAsync(t => t.StaffId == newStaffId && t.Id != dbId))
                 return Conflict(new { message = $"Teacher with Staff ID '{newStaffId}' already exists." });
             teacher.StaffId = newStaffId;
         }
@@ -149,13 +149,18 @@ public class TeachersController : ControllerBase
 
         if (dto.Documents is not null)
         {
-            _db.TeacherDocuments.RemoveRange(teacher.Documents);
-            teacher.Documents = dto.Documents.Select(d => new TeacherDocument
+            foreach (var document in teacher.Documents)
+            {
+                document.IsDeleted = true;
+                document.DeletedAtUtc = DateTime.UtcNow;
+            }
+
+            teacher.Documents.AddRange(dto.Documents.Select(d => new TeacherDocument
             {
                 Id = d.Id,
                 Name = d.Name,
                 FileName = d.FileName
-            }).ToList();
+            }));
         }
 
         teacher.UpdatedAt = DateTime.UtcNow;

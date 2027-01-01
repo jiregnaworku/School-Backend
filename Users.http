@@ -1,0 +1,50 @@
+@baseUrl = http://localhost:5050
+@adminToken = replace-with-admin-jwt
+@userId = 999999
+
+### List administrator-managed accounts
+GET {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
+
+### Get one managed account
+GET {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+
+### Create a registrar account
+POST {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "staffId": "R200",
+  "firstName": "New",
+  "lastName": "Registrar",
+  "email": "new.registrar@yamschool.local",
+  "password": "change-this-password",
+  "role": "registrar",
+  "phone": "+251900000000"
+}
+
+### Update a managed account (replace userId with a test account ID)
+PUT {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "staffId": "R200",
+  "firstName": "Updated",
+  "lastName": "Registrar",
+  "email": "new.registrar@yamschool.local",
+  "role": "registrar",
+  "newPassword": "new-temporary-password",
+  "phone": "+251900000000",
+  "isActive": true
+}
+
+### Delete a managed account (replace userId with a disposable test account ID)
+DELETE {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+
+### Verify missing account behavior
+GET {{baseUrl}}/users/999999
+Authorization: Bearer {{adminToken}}

@@ -101,7 +101,7 @@ public class TeacherResponseDto
         EmploymentType = t.EmploymentType,
         Department = t.Department,
         Photo = t.Photo,
-        Documents = t.Documents.Select(d => new DocumentItemDto
+        Documents = t.Documents.Where(d => !d.IsDeleted).Select(d => new DocumentItemDto
         {
             Id = d.Id,
             Name = d.Name,

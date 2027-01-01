@@ -57,6 +57,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<IUserManagementService, UserManagementService>();
+builder.Services.AddScoped<IStudentPaymentService, StudentPaymentService>();
+builder.Services.AddScoped<IAccountantLedgerService, AccountantLedgerService>();
+builder.Services.AddScoped<IAccountNumberProtector, AccountNumberProtector>();
+builder.Services.AddScoped<IPayrollService, PayrollService>();
+builder.Services.AddScoped<IPayrollReportService, PayrollReportService>();
 
 // CORS for frontend dev server
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()

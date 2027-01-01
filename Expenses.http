@@ -1,0 +1,47 @@
+@baseUrl = http://localhost:5050
+@accountantToken = replace-with-accountant-jwt
+
+### List recorded expense payments
+GET {{baseUrl}}/accountant/expenses
+Authorization: Bearer {{accountantToken}}
+
+### Record an expense paid by bank transfer
+POST {{baseUrl}}/accountant/expenses
+Authorization: Bearer {{accountantToken}}
+Content-Type: application/json
+
+{
+  "category": "Utilities",
+  "description": "Monthly electricity bill",
+  "amount": 6400.00,
+  "paymentMethod": "Bank Transfer",
+  "reference": "UTILITY-2027-01"
+}
+
+### Record an expense from petty cash (requires sufficient balance)
+POST {{baseUrl}}/accountant/expenses
+Authorization: Bearer {{accountantToken}}
+Content-Type: application/json
+
+{
+  "category": "Supplies",
+  "description": "Classroom stationery",
+  "amount": 850.00,
+  "paymentMethod": "Petty Cash"
+}
+
+### Get petty cash balance and activity
+GET {{baseUrl}}/accountant/petty-cash
+Authorization: Bearer {{accountantToken}}
+
+### Add funds to petty cash
+POST {{baseUrl}}/accountant/petty-cash/funding
+Authorization: Bearer {{accountantToken}}
+Content-Type: application/json
+
+{
+  "amount": 5000.00,
+  "description": "Petty cash replenishment",
+  "paymentMethod": "Bank Transfer",
+  "reference": "CASH-FUND-2027-01"
+}

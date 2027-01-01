@@ -2,9 +2,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SchoolBackend.Models;
 
-public class User
+public class User : ISoftDeletable
 {
     public int Id { get; set; }
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAtUtc { get; set; }
 
     [Required]
     [MaxLength(50)]

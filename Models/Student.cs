@@ -2,9 +2,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SchoolBackend.Models;
 
-public class Student
+public class Student : ISoftDeletable
 {
     public int Id { get; set; }
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAtUtc { get; set; }
 
     [Required]
     [MaxLength(60)]
@@ -149,14 +151,18 @@ public class Student
 
     public List<StudentDocument> Documents { get; set; } = new();
 
+    public List<StudentPayment> Payments { get; set; } = new();
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
 
-public class Guardian
+public class Guardian : ISoftDeletable
 {
     public int DbId { get; set; }
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAtUtc { get; set; }
 
     [Required]
     [MaxLength(100)]
@@ -194,9 +200,11 @@ public class Guardian
     public string? Employer { get; set; }
 }
 
-public class StudentDocument
+public class StudentDocument : ISoftDeletable
 {
     public int DbId { get; set; }
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAtUtc { get; set; }
 
     [Required]
     [MaxLength(100)]

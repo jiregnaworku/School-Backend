@@ -14,11 +14,16 @@ public class AuthController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly TokenService _tokenService;
+    private readonly IUserManagementService _userManagementService;
 
-    public AuthController(AppDbContext db, TokenService tokenService)
+    public AuthController(
+        AppDbContext db,
+        TokenService tokenService,
+        IUserManagementService userManagementService)
     {
         _db = db;
         _tokenService = tokenService;
+        _userManagementService = userManagementService;
     }
 
     [HttpPost("login")]
@@ -51,43 +56,27 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-    [Authorize(Roles = "admin,director")]
-    public async Task<ActionResult<UserSummaryDto>> Register([FromBody] RegisterRequestDto dto)
+    [Authorize(Roles = "admin")]
+    public async Task<ActionResult<UserSummaryDto>> Register(
+        [FromBody] CreateUserRequest dto,
+        CancellationToken cancellationToken)
     {
-        var staffId = dto.StaffId.Trim();
-        var email = dto.Email.Trim().ToLowerInvariant();
-
-        if (await _db.Users.AnyAsync(u => u.StaffId == staffId))
-            return Conflict(new { message = $"Staff ID '{staffId}' is already registered." });
-
-        if (await _db.Users.AnyAsync(u => u.Email == email))
-            return Conflict(new { message = $"Email '{email}' is already registered." });
-
-        var user = new User
+        try
         {
-            StaffId = staffId,
-            FirstName = dto.FirstName.Trim(),
-            LastName = dto.LastName.Trim(),
-            Email = email,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password, workFactor: 12),
-            Role = dto.Role,
-            Phone = dto.Phone?.Trim(),
-            IsActive = true,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
-        };
-
-        _db.Users.Add(user);
-        await _db.SaveChangesAsync();
-
-        return StatusCode(StatusCodes.Status201Created, new UserSummaryDto
+            var user = await _userManagementService.CreateAsync(dto, cancellationToken);
+            return StatusCode(StatusCodes.Status201Created, new UserSummaryDto
+            {
+                Id = user.Id,
+                StaffId = user.StaffId,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email,
+                Role = user.Role
+            });
+        }
+        catch (UserConflictException exception)
         {
-            Id = user.Id,
-            StaffId = user.StaffId,
-            FirstName = user.FirstName,
-            LastName = user.LastName,
-            Email = user.Email,
-            Role = user.Role
-        });
+            return Conflict(new { message = exception.Message });
+        }
     }
 }

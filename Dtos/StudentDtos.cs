@@ -160,14 +160,6 @@ public class UpdateStudentDto
     public string? PaymentStatus { get; set; }
 }
 
-public class UpdateStudentPaymentDto
-{
-    public string? FeeCategory { get; set; }
-    public string? RegistrationFee { get; set; }
-    public string? TuitionFee { get; set; }
-    public string? PaymentStatus { get; set; }
-}
-
 public class StudentResponseDto
 {
     [JsonPropertyName("_id")]
@@ -258,7 +250,7 @@ public class StudentResponseDto
         AdmissionDate = s.AdmissionDate,
         PreviousSchool = s.PreviousSchool,
         TransferCertFileName = s.TransferCertFileName,
-        Guardians = s.Guardians.Select(g => new GuardianDto
+        Guardians = s.Guardians.Where(g => !g.IsDeleted).Select(g => new GuardianDto
         {
             Id = g.Id,
             FullName = g.FullName,
@@ -282,7 +274,7 @@ public class StudentResponseDto
         PreviousYear = s.PreviousYear,
         AverageScore = s.AverageScore,
         ReportCardFileName = s.ReportCardFileName,
-        Documents = s.Documents.Select(d => new DocumentItemDto
+        Documents = s.Documents.Where(d => !d.IsDeleted).Select(d => new DocumentItemDto
         {
             Id = d.Id,
             Name = d.Name,
